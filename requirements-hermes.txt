@@ -1,0 +1,2 @@
+-r requirements.txt
+hermes-agent @ git+https://github.com/NousResearch/hermes-agent.git

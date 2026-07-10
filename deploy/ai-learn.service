@@ -1,0 +1,16 @@
+[Unit]
+Description=Jeny Hermes Live Learning Dashboard
+After=network-online.target
+Wants=network-online.target
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/AI-Learn/jeny-hermes-teacher-loop
+EnvironmentFile=/home/ubuntu/AI-Learn/jeny-hermes-teacher-loop/.env
+ExecStart=/home/ubuntu/AI-Learn/jeny-hermes-teacher-loop/.venv/bin/uvicorn app.api:app --host 127.0.0.1 --port 8787 --proxy-headers
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+[Install]
+WantedBy=multi-user.target

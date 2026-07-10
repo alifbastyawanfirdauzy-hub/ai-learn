@@ -1,0 +1,3 @@
+# Jalankan `crontab -e`, lalu sesuaikan path:
+# Setiap hari pukul 02:00 waktu server.
+0 2 * * * cd /opt/jeny-hermes-teacher-loop && .venv/bin/python -m app.main learn --topic "Technical SEO" --level intermediate --rounds 3 >> logs/learning.log 2>&1

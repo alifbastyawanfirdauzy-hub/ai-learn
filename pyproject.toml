@@ -1,0 +1,16 @@
+[project]
+name = "jeny-hermes-teacher-loop"
+version = "0.1.0"
+description = "Controlled teacher-student learning loop for Hermes Agent"
+requires-python = ">=3.11"
+dependencies = [
+  "openai>=1.68.0",
+  "python-dotenv>=1.0.1",
+]
+
+[project.scripts]
+jeny-hermes = "app.main:main"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
