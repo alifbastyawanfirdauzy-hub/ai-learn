@@ -1,0 +1,75 @@
+ATTRIBUTION AUDIT — Campaign Leads Firma Hukum
+===============================================
+
+## 1. Diagnosis Gap 17 Leads (Ads Manager 45 vs CRM 28)
+
+**BREAKDOWN 17 LEADS:**
+
+| Source | Jumlah | % Gap | Keterangan |
+|--------|--------|-------|------------|
+| Attribution loss — 7d window vs siklus 21d | ~12 leads | ~71% | User klik iklan, submit form 9-14 hari kemudian → di luar 7d click window. Meta tidak atribusikan. UTM dari session 9-14 hari lalu sudah expired karena cookie dihapus atau third-party cookie diblokir. |
+| Cross-device loss | ~2-3 leads | ~14% | User klik iklan via mobile, lihat iklan di perangkat berbeda, submit form via desktop 9-14 hari kemudian. Meta kehilangan linkage karena cookie tidak sync antar device. UTM juga tidak persist lintas device. |
+| Browser tracking block | ~1-2 leads | ~9% | iOS14+ ATT, ITP Safari, atau Firefox ETP memblokir cookie Meta. User klik iklan tapi pixel tidak fire atau event tiba dengan delay >7d → loss di Meta dan CRM. |
+| Spam/duplicate filter (CRM) | ~2 leads | ~6% | Ads Manager mencatat semua Lead events termasuk spam, bot, atau double-submit. CRM memiliki filter dedup atau validasi kualitas yang membuang leads tidak valid — gap wajar. |
+| **TOTAL GAP** | **17 leads** | **100%** | |
+
+**2 PENYEBAB TEKNIS SPESIFIK:**
+
+**(a) Attribution window mismatch (7d click window < 21d sales cycle):**
+~12 leads submit form 9-14 hari setelah klik — di luar 7d window. Meta tidak mengklaimnya sebagai attributed conversion. CRM kehilangan UTM karena cookie expired, third-party cookie blocked, atau session cross-device. Ini penyebab dominan ~71% dari gap.
+
+**(b) Cross-device + cross-channel attribution loss:**
+~2-3 leads cross-device (klik mobile → submit desktop) dan ~5 leads klik iklan lalu via organic search. Meta dapat klaim via view-through (1d window) atau cross-device report, tetapi CRM last-click model atribusikan ke channel final (organic/desktop). Perbedaan model atribusi (Meta: multi-touch view-through, CRM: last-click) dan device fragmentation menyebabkan gap.
+
+## 2. Checklist 4 Langkah Verifikasi Attribution
+
+| # | Langkah | Metode | Threshold | Rationale |
+|---|---------|--------|-----------|-----------|
+| 1 | **Compare pixel events vs CAPI events** for same conversion | Events Manager → Diagnostics → Dedup Report | Event dedup match >90% | Identifikasi apakah conversion loss karena pixel failure (browser block) atau CAPI gap (server failure). Jika pixel > CAPI, browser tracking loss adalah penyebab. |
+| 2 | **Audit attribution window setting vs actual buyer journey** from CRM | Ads Manager → Attribution Setting → bandingkan dengan CRM lead-to-close time | Window ≥ max buyer journey (21d → 28d) | Verifikasi bahwa window setting tidak memotong conversions yang terjadi dalam siklus penjualan alami. |
+| 3 | **Check cross-device conversions** via Meta cross-device report | Ads Manager → Breakdown → Device → Compare with CRM device data | Cross-device share <20% of attributed | Identifikasi berapa banyak conversion yang hilang karena device mismatch (klik mobile → submit desktop). |
+| 4 | **Match conversion timestamp to ad click timestamp** to find window expiry cases | Export Ads Manager data → hitung delta click→conversion per lead → filter delta >7d | Delta >7d share <10% | Temukan exact leads yang terpotong oleh 7d window. Jika delta >7d tinggi → window perlu diperpanjang. |
+
+## 3. Rekomendasi Setting Window dan Objective
+
+### Setting Wajib:
+1. **Click window: 7d → 28d** — siklus penjualan 21 hari, window harus ≥ siklus agar tidak ada delayed conversion yang terpotong
+2. **Conversions API (CAPI) mandatory** — server-side tracking bypass browser cookie block, iOS14+ ATT, ITP Safari
+3. **Enable Advanced Matching** — kirim hashed email/phone via CAPI untuk identity stitching cross-device, memungkinkan Meta mengkoneksikan klik mobile → submit desktop
+4. **Fallback tracking strategy** — jika CAPI tidak bisa (no server access): gunakan UTM with persistent cookie (first-party cookie via CNAME) + landing page tracking via GA4 untuk cross-device visibility
+
+### Objective:
+**Tetap Leads (Conversion) objective** — jangan ganti ke Traffic.
+- Leads objective optimasi form submission event = micro-conversion I→D
+- Traffic objective optimasi link click = A→I — tidak ada feedback loop konversi
+- Dengan 28d window + CAPI + Advanced Matching, Leads objective menangkap delayed conversion dan cross-device conversion tanpa kehilangan data
+
+### Edge Case: Klik Day 1 → Organic Day 3 → Submit Day 10
+Jika user: klik ads (day 1) → cari organic (day 3) → submit (day 10):
+- **Meta click window:** Click day 1 → submit day 10 = 10d gap > 7d window → **tidak diklaim via click**
+- **Meta view window:** Jika ada view iklan dalam 1 hari sebelum submit (day 9-10) → **diklaim via view-through**
+- **CRM last-click:** Final touchpoint = organic search (day 3) → atribusi ke organic
+- **Hasil:** Tidak ada channel yang klaim penuh. Meta bisa klaim via view jika ada impression, CRM klaim ke organic. Lead bisa double-counted atau lost tergantung sistem.
+
+## BONUS: Deduplication — 100 Pixel + 100 CAPI = 120 Conversions
+
+### Kenapa bukan 200?
+Meta menggunakan **event deduplication** untuk mencegah double-counting ketika event yang sama dikirim via dua jalur (Pixel + CAPI).
+
+### Cara kerja dedup:
+1. Setiap event memiliki **event_id** dan **event_time** — Meta mencocokkan kedua parameter untuk menentukan apakah event dari Pixel dan CAPI adalah event yang sama
+2. Jika event_id + event_time sama → **single conversion** (bukan double)
+3. Jika event_id berbeda → **dua conversion terpisah**
+
+### Dalam kasus 100 + 100 = 120:
+- **~80 events** dari Pixel dan CAPI memiliki event_id yang sama → didedup menjadi **80 conversions**
+- **~20 events** hanya ada di Pixel (CAPI gagal kirim) → **20 conversions**
+- **~20 events** hanya ada di CAPI (Pixel block oleh browser) → **20 conversions**
+- **Total: 80 + 20 + 20 = 120 conversions**
+
+### Implikasi untuk firma hukum:
+- Tanpa event_id, semua 200 events akan dicatat sebagai **200 conversions** → **double-counting parah** → laporan inflasi 67%
+- Dengan dedup, 120 adalah angka akurat — menunjukkan **80% overlap rate** antara Pixel dan CAPI
+- **80 conversions yang overlap** = events yang sukses terkirim via kedua jalur = **baseline tracking reliability**
+- **20 CAPI-only** = events yang tertangkap server-side karena browser block = nilai tambah CAPI
+- **Wajib implementasi event_id** untuk setiap lead submission — baik dari Pixel client-side maupun CAPI server-side — agar dedup bekerja optimal

@@ -1,0 +1,70 @@
+{
+  "scenario": "Konsultan pajak online - UMKM entrepreneurs",
+  "total_budget": "Rp 15.000.000/bulan",
+  "target": "100 qualified leads/bulan",
+  "estimated_cpl_industry": "Rp 80.000 - Rp 150.000",
+  "pixel_status": "Baru - 0 conversion data",
+  "owner_proposal": {
+    "Awareness": "Rp 3.000.000 (20%)",
+    "Leads": "Rp 12.000.000 (80%)",
+    "alokasi_bermasalah": true
+  },
+  "alokasi_bulan_pertama": {
+    "phase": "Pixel Building Phase",
+    "justifikasi": "Pixel baru = 0 conversion data. Leads objective akan Learning Limited tanpa historical events. Prioritaskan bangun retargeting pool + kumpulkan 50+ Lead events pertama.",
+    "Awareness_Reach": {
+      "budget": "Rp 6.000.000",
+      "persentase": "40%",
+      "target_metrik": {
+        "reach_minimal": "200.000 - 400.000",
+        "CPM_target": "Rp 15.000 - Rp 30.000",
+        "tujuan": "Bangun retargeting pool untuk Leads phase 2. Cold audience butuh 3-7 touchpoint sebelum konversi."
+      }
+    },
+    "Traffic": {
+      "budget": "Rp 3.000.000",
+      "persentase": "20%",
+      "target_metrik": {
+        "CTR_target": ">2%",
+        "bounce_rate_target": "<70%",
+        "tujuan": "Validasi landing page dan form. Jika CTR >2% tapi bounce >70% = masalah landing page, bukan audience."
+      }
+    },
+    "Leads": {
+      "budget": "Rp 6.000.000",
+      "persentase": "40%",
+      "target_metrik": {
+        "leads_expected": "30-50 leads/bulan",
+        "CPL_expected": "Rp 120.000 - Rp 200.000",
+        "tujuan": "Kumpulkan 50+ Lead events pertama untuk exit Learning Limited. CPL akan lebih tinggi dari benchmark industri karena pixel masih baru."
+      }
+    }
+  },
+  "threshold_phase_shift": {
+    "threshold_1": {
+      "kondisi": "Pixel mencapai 50+ Lead events dalam rolling 7-day window",
+      "rationale": "Ini adalah minimum untuk exit Learning Limited. Setelah tercapai, algoritma bisa optimasi properti.",
+      "tindakan": "Shift budget: Awareness 25%, Traffic 15%, Leads 60%"
+    },
+    "threshold_2": {
+      "kondisi": "Retargeting pool >5.000 pengguna + CPL stabil <Rp 150.000 selama 7 hari",
+      "rationale": "Pool cukup besar untuk retargeting. CPL stabil menandakan algoritma sudah mature.",
+      "tindakan": "Shift budget akhir: Awareness 15%, Traffic 10%, Leads 75% (maintain pool, fokus konversi)"
+    }
+  },
+  "failure_scenario": {
+    "nama": "Scale Leads Terlalu Cepat Sebelum Pool Matang",
+    "kondisi": "Mengabaikan threshold di atas dan langsung alokasi >60% ke Leads di minggu 1-2 dengan pixel baru 0 data",
+    "akibat": {
+      "CPL_aktual": "Rp 300.000 - Rp 500.000 (2-3x benchmark)",
+      "leads_aktual": "Hanya 20-30 leads dari Rp 9-12 juta budget",
+      "penyebab": [
+        "Leads objective masuk Learning Limited — algoritma tidak punya data optimasi",
+        "Retargeting pool kosong — semua delivery ke cold audience dengan CPL tinggi",
+        "Tidak bisa bedakan apakah masalah ada di audience, landing page, atau form — wasting budget tanpa learning"
+      ],
+      "total_kerugian_estimasi": "Rp 6-9 juta wasted tanpa data berguna (40-60% budget)"
+    },
+    "pelajaran": "Jangan scale Leads sebelum pixel mature (50+ events/minggu) DAN ada data Traffic yang validasi landing page."
+  }
+}

@@ -1,7 +1,83 @@
 <!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Jeny × Hermes Learning</title><link rel="stylesheet" href="/assets/style.css"></head>
-<body><header><div><h1>Jeny × Hermes</h1><p>Live AI Learning Room</p></div><div id="health" class="pill">checking…</div></header>
-<main><aside><section class="panel"><h2>Mulai Sesi</h2><form id="startForm"><label>Topik<textarea id="topic" required>Disiplin eksekusi: jangan mengklaim selesai sebelum hasil diverifikasi</textarea></label><label>Level<select id="level"><option>beginner</option><option>intermediate</option><option>advanced</option></select></label><label>Jumlah pelajaran<input id="rounds" type="number" min="1" max="30" value="3"></label><button>Mulai Pembelajaran</button></form></section>
-<section class="panel"><div class="row"><h2>Riwayat</h2><button class="ghost" id="refresh">↻</button></div><div id="sessions"></div></section></aside>
-<section class="room panel"><div class="roomhead"><div><h2 id="roomTitle">Pilih atau mulai sesi</h2><p id="meta"></p></div><div><button class="danger" id="stop" disabled>Stop</button><button class="ghost" id="export" disabled>Approve Skill</button></div></div><div id="timeline" class="timeline"><div class="empty">Percakapan Jeny dan Hermes akan tampil di sini secara live.</div></div></section></main>
+<body>
+<header><div><h1>Jeny × Hermes</h1><p>Live AI Learning Room</p></div><div id="health" class="pill">checking…</div></header>
+<div class="layout">
+<nav id="sidebar">
+<div class="nav-item active" data-page="beranda" title="Pantau sesi belajar secara live — lihat percakapan Jeny Teacher & Hermes Student real-time"><span class="nav-icon">🏠</span><span class="nav-label">Beranda</span></div>
+<div class="nav-item" data-page="mulai-sesi" title="Mulai sesi pembelajaran baru — isi topik, level, jumlah pelajaran, dan mode teacher"><span class="nav-icon">📝</span><span class="nav-label">Mulai Sesi</span></div>
+<div class="nav-item" data-page="control-room" title="Lihat statistik pembelajaran — total sesi, skor terbaru, dan daftar error"><span class="nav-icon">📊</span><span class="nav-label">Control Room</span></div>
+<div class="nav-item" data-page="memori" title="Dual-layer memory: Supermemory (RAG) + SQLite backup. Retry jika ada memory yang gagal tersimpan"><span class="nav-icon">💾</span><span class="nav-label">Memory</span></div>
+<div class="nav-item" data-page="pengetahuan" title="Knowledge modules dari folder knowledge/ — bisa di-ingest ke Supermemory sebagai RAG"><span class="nav-icon">📚</span><span class="nav-label">Pengetahuan</span></div>
+<div class="nav-item" data-page="riwayat" title="Daftar semua sesi belajar sebelumnya — klik untuk lihat detail & resume"><span class="nav-icon">📜</span><span class="nav-label">Riwayat</span></div>
+</nav>
+<main>
+<!-- PAGE: Beranda (Timeline Room) -->
+<section id="page-beranda" class="page active">
+<div class="beranda-layout">
+<div class="beranda-chat">
+<div class="roomhead"><div><h2 id="roomTitle">Pilih atau mulai sesi</h2><p id="meta"></p><p id="roomStatus" class="statuspill"><span class="dot idle"></span> IDLE</p></div><div><button class="danger" id="stop" disabled>Pause</button><button class="ghost" id="resume" disabled>Resume</button><button class="ghost" id="export" disabled>Approve Skill</button></div></div>
+<div id="timeline" class="timeline"><div class="empty-chat">Pilih sesi dari Riwayat untuk melihat percakapan secara live.</div></div>
+</div>
+<div class="beranda-side">
+<div class="beranda-riwayat">
+<div class="side-head"><h3>Riwayat Sesi</h3><button class="ghost" id="refresh">↻</button></div>
+<div id="sessions-sidebar"></div>
+</div>
+<div class="beranda-log">
+<div class="side-head"><h3>Log</h3></div>
+<div id="log-timeline" class="log-timeline"><div class="empty-log">Log aktivitas akan tampil di sini.</div></div>
+</div>
+</div>
+</div>
+</section>
+<!-- PAGE: Mulai Sesi -->
+<section id="page-mulai-sesi" class="page">
+<div class="page-panel">
+<h2>Mulai Sesi Baru</h2>
+<p class="page-desc">Isi form di bawah untuk memulai sesi belajar baru. Teacher Jeny akan mengajar Hermes Student sesuai topik yang kamu tentukan.</p>
+<form id="startForm">
+<label>Topik / batch topik (satu baris satu tema)<textarea id="topic" required>Disiplin eksekusi: jangan mengklaim selesai sebelum hasil diverifikasi</textarea></label>
+<label>Level<select id="level"><option>beginner</option><option>intermediate</option><option>advanced</option></select></label>
+<label>Jumlah pelajaran per tema<input id="rounds" type="number" min="1" max="500" value="3"></label>
+<label>Teacher Mode<select id="teacherMode"><option value="compact">compact — hemat token, materi ringkas</option><option value="balanced">balanced — materi cukup, soal detail</option><option value="deep">deep — studi kasus kompleks, materi lengkap</option><option value="exam" selected>exam — minim materi, fokus soal sulit & jebakan</option><option value="project">project — fokus artifact praktik & verifikasi</option></select></label>
+<button type="button" class="ghost" id="saveTeacherMode">Simpan Teacher Mode</button>
+<button>Mulai Pembelajaran</button>
+</form>
+</div>
+</section>
+<!-- PAGE: Control Room -->
+<section id="page-control-room" class="page">
+<div class="page-panel">
+<h2>Control Room</h2>
+<p class="page-desc">Dashboard statistik pembelajaran — total sesi, skor terbaru, jumlah skill/rules yang terbentuk, dan daftar error untuk monitoring.</p>
+<div id="stats" class="stats">loading…</div>
+</div>
+</section>
+<!-- PAGE: Memory -->
+<section id="page-memori" class="page">
+<div class="page-panel">
+<div class="page-head"><h2>Memory Layers</h2><button class="ghost" id="retryMemory">Retry</button></div>
+<p class="page-desc"><b>Layer 1 — Supermemory:</b> Memori RAG Hermes yang bisa dicari kapan saja. <b>Layer 2 — SQLite:</b> Backup otomatis setiap pelajaran lulus. <b>Tombol Retry:</b> Mengirim ulang memory yang gagal tersimpan (status "pending") ke Supermemory.</p>
+<div id="memoryLayer" class="stats">loading…</div>
+</div>
+</section>
+<!-- PAGE: Pengetahuan -->
+<section id="page-pengetahuan" class="page">
+<div class="page-panel">
+<div class="page-head"><h2>Knowledge RAG</h2><button class="ghost" id="ingestKnowledge">Ingest</button></div>
+<p class="page-desc">Modul pengetahuan dari folder <code>knowledge/</code> yang bisa di-ingest ke Supermemory Hermes sebagai referensi RAG. <b>Tombol Ingest:</b> Memproses semua file .md di folder knowledge/ dan menyimpannya ke Supermemory.</p>
+<div id="knowledge" class="stats">loading…</div>
+</div>
+</section>
+<!-- PAGE: Riwayat -->
+<section id="page-riwayat" class="page">
+<div class="page-panel">
+<div class="page-head"><h2>Riwayat Sesi</h2><button class="ghost" id="refresh">↻ Refresh</button></div>
+<p class="page-desc">Daftar semua sesi belajar yang pernah dijalankan. <b>Klik sesi</b> untuk melihat detail & timeline-nya. Status: 🟢 running, 🟡 paused, ⚪ completed, 🔴 failed.</p>
+<div id="sessions"></div>
+</div>
+</section>
+</main>
+</div>
 <script src="/assets/app.js"></script></body></html>

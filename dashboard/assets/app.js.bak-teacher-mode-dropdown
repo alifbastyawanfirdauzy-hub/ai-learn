@@ -1,0 +1,130 @@
+let active=null, es=null;
+const timeline=document.querySelector('#timeline');
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+let showAllSessions=false;
+const statusClass=s=>['running','paused','queued','completed','completed_with_failures','failed','cancelled','stopped'].includes(s)?s:'idle';
+function statusHtml(s){const c=statusClass(s);return `<span class="dot ${c}"></span><span class="stext">${esc(String(s||'idle').toUpperCase())}</span>`;}
+function setRoomStatus(s){const el=document.querySelector('#roomStatus'); if(el) el.innerHTML=statusHtml(s);}
+function add(actor,title,content,extra=''){const d=document.createElement('div');d.className='msg '+actor;d.innerHTML=`<div class="who"><b>${esc(title)}</b><span>${new Date().toLocaleTimeString()}</span></div><div class="content">${esc(content)}</div>${extra}`;timeline.appendChild(d);timeline.scrollTop=timeline.scrollHeight;}
+function renderEvent(e){const p=e.payload||{};switch(e.event_type){case'session_started':document.querySelector('#meta').textContent=`Teacher ${p.teacher_model} · Hermes ${p.student_model} · ${p.hermes_binary}`;add('system','SYSTEM',`Session dimulai\nTopik: ${p.topic}\nLevel: ${p.level}\nProvider student: ${p.provider}`);break;case'teacher_thinking':add('teacher','JENY TEACHER','Sedang menyusun pelajaran…');break;case'lesson':add('teacher',`JENY TEACHER · LESSON ${p.round_no}`,`${p.title}\n\nTujuan:\n${p.objective}\n\nMateri:\n${p.material}\n\nPertanyaan:\n${p.question}${p.practical_task?'\n\nTugas praktik:\n'+p.practical_task:''}`);break;case'student_thinking':add('student','HERMES','Sedang menyusun jawaban dan menjalankan tugas…');break;case'student_session_created':add('system','HERMES SESSION',`Session dibuat: ${p.hermes_session_id||'-'}\nTitle: ${p.title||'-'}\nMessages: ${p.message_count||'-'}`);break;case'student_session_resumed':add('system','HERMES SESSION',`Session dilanjutkan: ${p.hermes_session_id||'-'}\nMessages: ${p.message_count||'-'}`);break;case'student_session_renamed':add('system','HERMES SESSION',`Session rename: ${p.title||'-'}\nID: ${p.hermes_session_id||'-'}`);break;case'student_session_rename_skipped':add('system','HERMES SESSION WARNING',`Rename dilewati untuk ${p.hermes_session_id||'-'}\n${p.error||''}`);break;case'session_resume_failed':add('system','HERMES RESUME FAILED',`${p.hermes_session_id||'-'}\n${p.error||''}`);break;case'student_session_recovered':add('system','HERMES SESSION RECOVERED',`Old: ${p.old_hermes_session_id||'-'}\nNew: ${p.new_hermes_session_id||'-'}`);break;case'student_answer':add('student',`HERMES · ${p.model} · TRY ${p.attempt_no}`,p.answer);break;case'verification':add('verifier','VERIFIER',JSON.stringify(p.checks,null,2),`<div class="${p.passed?'pass':'fail'}"><b>${p.passed?'VERIFIED PASS':'VERIFICATION FAIL'}</b></div>`);break;case'teacher_evaluating':add('teacher','JENY CRITIC','Sedang menilai jawaban Hermes…');break;case'teacher_evaluating_skipped':add('system','EVALUATION SKIPPED',p.reason||'-');break;case'memory_consolidation_started':add('system','MEMORY','Konsolidasi memory dimulai…');break;case'memory_consolidation_skipped':add('system','MEMORY SKIPPED',p.reason||'-');break;case'memory_consolidation_completed':add('student','MEMORY CONSOLIDATION',p.result||'Selesai');break;case'memory_consolidation_failed':add('system','MEMORY ERROR',p.error||'Gagal konsolidasi');break;case'supermemory_store_requested':add('system','SUPERMEMORY','Menyimpan memory eksplisit ke Supermemory…');break;case'supermemory_store_skipped':add('system','SUPERMEMORY SKIPPED',p.reason||'-');break;case'supermemory_verify_skipped':add('system','SUPERMEMORY VERIFY SKIPPED',p.reason||'-');break;case'supermemory_store_completed':add('student','SUPERMEMORY STORE',p.result||'-');break;case'supermemory_store_verified':add('student','SUPERMEMORY VERIFIED',p.result||'-');break;case'supermemory_store_unverified':add('system','SUPERMEMORY UNVERIFIED',p.result||'-');break;case'supermemory_store_failed':add('system','SUPERMEMORY ERROR',p.error||'-');break;case'skill_created':add('system','SKILL CREATED',p.path||'-');break;case'skill_candidate_skipped':add('system','SKILL SKIPPED',p.reason||'-');break;case'skill_creation_failed':add('system','SKILL ERROR',p.error||'-');break;case'rule_updated':add('system','RULE UPDATED',p.path||'-');break;case'rule_update_skipped':add('system','RULE SKIPPED',p.reason||'-');break;case'rule_update_failed':add('system','RULE ERROR',p.error||'-');break;case'evaluation':add('teacher','JENY EVALUATION',`Strengths:\n- ${(p.strengths||[]).join('\n- ')}\n\nErrors:\n- ${(p.errors||[]).join('\n- ')}\n\nCorrection:\n${p.correction}\n\nNext instruction:\n${p.next_instruction}`,`<div class="score ${p.passed?'pass':'fail'}">${p.score}/100 · ${p.passed?'LULUS':'RETRY'}</div>`);break;case'session_finished':add('system','SYSTEM',`Selesai: ${p.passed}/${p.total} pelajaran lulus.`);setRoomStatus('completed');document.querySelector('#stop').disabled=true;document.querySelector('#export').disabled=false;loadStats();loadSessions();break;case'session_error':add('system','ERROR',p.error);setRoomStatus('failed');break;case'session_stopped':add('system','SYSTEM','Session dihentikan oleh pengguna.');break;case'session_paused':add('system','SYSTEM',`Session dipause. Next round: ${p.next_round||'-'}`);setRoomStatus('paused');document.querySelector('#stop').disabled=true;document.querySelector('#resume').disabled=false;loadStats();loadSessions();break;}}
+
+async function loadStats(){
+  const box=document.querySelector('#stats');
+  if(!box) return;
+  try{
+    const r=await fetch('/api/stats');
+    const data=await r.json();
+    const o=data.overview||{}, c=data.event_counts||{};
+    const scores=(data.recent_scores||[]).slice(0,8).map(x=>`<div class="statline"><b>${esc(x.score)}/100</b> ${x.passed?'PASS':'FAIL'} · ${esc(x.topic)} #${esc(x.round_no)}.${esc(x.attempt_no)}</div>`).join('') || '<div class="muted">Belum ada attempt.</div>';
+    const failures=(data.failures||[]).slice(0,6).map(x=>`<div class="statline fail">${esc(x.event_type)} · ${esc(x.topic||'')} · ${esc((x.payload&&x.payload.error)||'')}</div>`).join('') || '<div class="muted">Belum ada failure terbaru.</div>';
+    box.innerHTML=`
+      <div class="gridstats">
+        <div><b>${o.total_sessions||0}</b><span>sessions</span></div>
+        <div><b>${o.running_sessions||0}</b><span>running</span></div>
+        <div><b>${c.supermemory_store_verified||0}</b><span>supermemory verified</span></div>
+        <div><b>${c.skill_created||0}</b><span>skills</span></div>
+        <div><b>${c.rule_updated||0}</b><span>rules</span></div>
+        <div><b>${c.student_session_recovered||0}</b><span>recoveries</span></div>
+      </div>
+      <h3>Recent scores</h3>${scores}
+      <h3>Recent failures</h3>${failures}`;
+  }catch(e){box.textContent='stats gagal dimuat: '+e.message;}
+}
+
+async function loadSessions(){const r=await fetch('/api/sessions?limit=100');const data=await r.json();const visible=showAllSessions?data:data.slice(0,8);document.querySelector('#sessions').innerHTML=visible.map(s=>{const pct=Math.max(0,Math.min(100,Number(s.progress_percent||0)));return `<div class="session compact" data-id="${s.id}"><div class="srow">${statusHtml(s.status)}<b>${esc(s.topic)}</b><span class="pct">${pct}%</span></div><div class="bar"><i style="width:${pct}%"></i></div><small>round ${s.current_round||0}/${s.rounds_requested||0} · pass ${s.passed_lessons||0} · avg ${Math.round(s.avg_score||0)}${s.hermes_session_id?' · Hermes '+esc(s.hermes_session_id):''}</small></div>`}).join('')+(data.length>8?`<button class="ghost showmore" id="showMoreSessions">${showAllSessions?'Show less':'Show more'} (${data.length})</button>`:'');document.querySelectorAll('.session').forEach(x=>x.onclick=()=>openSession(x.dataset.id));document.querySelector('#showMoreSessions')?.addEventListener('click',()=>{showAllSessions=!showAllSessions;loadSessions();});}
+async function openSession(id){active=id;if(es)es.close();timeline.innerHTML='';const r=await fetch(`/api/sessions/${id}`),s=await r.json();document.querySelector('#roomTitle').textContent=s.topic;setRoomStatus(s.status);document.querySelector('#stop').disabled=s.status!=='running';document.querySelector('#resume').disabled=!['paused','stopped','failed'].includes(s.status);document.querySelector('#export').disabled=!['completed','completed_with_failures'].includes(s.status);const old=await (await fetch(`/api/sessions/${id}/events`)).json();old.forEach(renderEvent);let last=old.length?old[old.length-1].id:0;if(s.status==='running'){es=new EventSource(`/api/sessions/${id}/stream?after=${last}`);es.onmessage=x=>renderEvent(JSON.parse(x.data));es.addEventListener('done',()=>{es.close();loadSessions();});}}
+const startForm = document.getElementById('startForm');
+const topicInput = document.getElementById('topic');
+const levelInput = document.getElementById('level');
+const roundsInput = document.getElementById('rounds');
+
+startForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+
+  const submitButton = startForm.querySelector('button[type="submit"], button');
+  const originalText = submitButton.textContent;
+
+  const topics = topicInput.value.split('\n').map(x => x.trim()).filter(Boolean);
+  const rounds = Number(roundsInput.value);
+
+  if (!topics.length) {
+    alert('Topik pembelajaran belum diisi.');
+    return;
+  }
+
+  if (!Number.isInteger(rounds) || rounds < 1 || rounds > 500) {
+    alert('Jumlah pelajaran harus antara 1 sampai 500.');
+    return;
+  }
+
+  const isBatch = topics.length > 1;
+  const body = isBatch
+    ? { topics, level: levelInput.value, rounds }
+    : { topic: topics[0], level: levelInput.value, rounds };
+
+  try {
+    submitButton.disabled = true;
+    submitButton.textContent = 'Memulai...';
+
+    const response = await fetch(isBatch ? '/api/batch-sessions' : '/api/sessions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(body)
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        result.detail
+          ? JSON.stringify(result.detail)
+          : `HTTP ${response.status}`
+      );
+    }
+
+    await loadStats();
+    await loadSessions();
+    const firstSession = result.session_id || (result.session_ids && result.session_ids[0]);
+    if (!firstSession) {
+      throw new Error('Backend tidak mengembalikan session_id.');
+    }
+    await openSession(firstSession);
+  } catch (error) {
+    console.error('Gagal memulai sesi:', error);
+    alert(`Gagal memulai pembelajaran:\n${error.message}`);
+  } finally {
+    submitButton.disabled = false;
+    submitButton.textContent = originalText;
+  }
+});
+
+
+// Boot loader added after batch UI patch.
+document.getElementById('refresh')?.addEventListener('click', () => { loadStats(); loadSessions(); });
+fetch('/api/health')
+  .then(r => r.json())
+  .then(x => {
+    document.querySelector('#health').textContent = x.ok
+      ? `ONLINE · ${x.student_model} · Teacher ${x.teacher_model}/${x.teacher_mode} · ${x.explicit_supermemory ? 'SMEM' : 'NO-SMEM'}`
+      : 'OFFLINE';
+  })
+  .catch(e => { document.querySelector('#health').textContent = 'OFFLINE'; console.error(e); });
+loadStats();
+loadSessions();
+
+async function loadKnowledge(){const box=document.querySelector('#knowledge');if(!box)return;try{const r=await fetch('/api/knowledge');const data=await r.json();box.innerHTML=data.slice(0,80).map(x=>`<div class="statline"><b>${esc(x.title)}</b><br>${esc(x.category)} · ${esc(x.supermemory_status)}</div>`).join('')||'Kosong';}catch(e){box.textContent='knowledge gagal: '+e.message;}}
+document.getElementById('ingestKnowledge')?.addEventListener('click',async()=>{const r=await fetch('/api/knowledge/ingest',{method:'POST'});const x=await r.json();alert(`Ingest started: ${x.count} modules`);setTimeout(loadKnowledge,1000);});
+loadKnowledge();
+
+
+document.querySelector('#stop').onclick=async()=>{if(!active)return;await fetch(`/api/sessions/${active}/pause`,{method:'POST'});loadStats();loadSessions();};
+document.querySelector('#resume').onclick=async()=>{if(!active)return;await fetch(`/api/sessions/${active}/resume`,{method:'POST'});await openSession(active);loadStats();loadSessions();};
+
+async function loadMemoryLayer(){const box=document.querySelector('#memoryLayer');if(!box)return;try{const r=await fetch('/api/memory?limit=20');const data=await r.json();box.innerHTML=data.map(x=>`<div class="statline"><b>#${x.id} ${esc(x.category)}</b><br>${esc(x.supermemory_status)} · ${esc((x.content||'').slice(0,90))}</div>`).join('')||'<div class="muted">No SQLite layer-2 memory yet.</div>';}catch(e){box.textContent='memory gagal: '+e.message;}}
+document.getElementById('retryMemory')?.addEventListener('click',async()=>{const r=await fetch('/api/memory/retry-pending',{method:'POST'});const x=await r.json();alert(`Retry started: ${x.count}`);setTimeout(loadMemoryLayer,1000);});
+loadMemoryLayer();
+
+
+document.querySelectorAll('.collapsible .toggle').forEach(t=>t.addEventListener('click',e=>{if(e.target.tagName==='BUTTON')return;t.closest('.collapsible').classList.toggle('open');}));

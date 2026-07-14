@@ -1,0 +1,51 @@
+[
+  {
+    "scenario": "Campaign Leads konsultan keuangan — 9 hari, 12 leads, CPL $22.5, CR 6.7% sehat — belum cukup data untuk switch",
+    "metrics": {"days_running": 9, "conversions": 12, "cpl": 22.5, "daily_budget": 30},
+    "decision": "keep",
+    "reasoning": [
+      "CR 6.7% sehat — masalah bukan objective, tapi CPC $1.50 tinggi. Traffic akan turunkan CR ke <2%.",
+      "12 conversions belum capai threshold 50 untuk validasi objective salah. Switch prematur = buang data $202.5."
+    ],
+    "action_steps": [
+      "Optimasi bidding: Cost Cap 1.3x target ($20) untuk turunkan CPC",
+      "Optimasi audience: lookalike 1% dari 12 converters, narrow interest",
+      "A/B test landing page: form length, CTA, testimonial",
+      "Tunggu 50 conversions (estimasi 10-14 hari) sebelum evaluasi ulang"
+    ],
+    "risk_if_wrong": "Switch sekarang = $210 learning baru + $202.5 data hilang = $412.5 total tanpa bukti Traffic lebih baik. CR 6.7% sehat — masalah di CPC/LP, bukan objective."
+  },
+  {
+    "scenario": "Campaign Traffic untuk konsultan pajak — 14 hari, 0 leads, landing page tanpa form — objective jelas salah",
+    "metrics": {"days_running": 14, "conversions": 0, "cpl": null, "daily_budget": 25},
+    "decision": "switch",
+    "reasoning": [
+      "Objective fundamental mismatch — Traffic optimasi klik bukan lead. 0 leads dari 3.500 klik = $350 waste tanpa infrastruktur konversi.",
+      "Landing page tidak memiliki form — tidak mungkin capture lead. Switch ke Leads + pasang form adalah satu-satunya solusi."
+    ],
+    "action_steps": [
+      "PAUSE campaign Traffic — stop budget burn",
+      "Pasang form konsultasi di landing page + pixel Lead event",
+      "Verifikasi pixel dengan 3-5 test submissions via Events Manager",
+      "Launch campaign Leads baru dengan Cost Cap bid strategy"
+    ],
+    "risk_if_wrong": "Switch tanpa form siap: Leads baru juga 0 conversions = $560 waste total ($350 + $210 learning baru). Pastikan infrastruktur siap sebelum launch."
+  },
+  {
+    "scenario": "Campaign Leads untuk UMKM — budget $10/hari, 0 leads, tidak cukup untuk learning phase",
+    "metrics": {"days_running": 5, "conversions": 0, "cpl": null, "daily_budget": 10},
+    "decision": "pause_diagnose",
+    "reasoning": [
+      "Budget $10/hari terlalu rendah untuk Leads — butuh ~100 hari untuk capai 50 conversions threshold, tidak viable.",
+      "Switch ke Engagement tidak solve masalah — engagement optimasi interaksi (like/comment), bukan lead capture."
+    ],
+    "action_steps": [
+      "PAUSE campaign — stop budget burn",
+      "Diagnose: cek Events Manager apakah Lead event fire",
+      "Cek audience size — terlalu narrow? Expand interest",
+      "Jika budget bisa naik ke $25/hari: restart Leads dengan Cost Cap",
+      "Jika budget tidak bisa naik: ganti ke Traffic + micro-conversion (webinar reg, PDF download)"
+    ],
+    "risk_if_wrong": "Switch ke Engagement: $300/bulan untuk likes & comments, bukan leads. Pipeline kosong — vanity metrics trap."
+  }
+]

@@ -88,3 +88,101 @@ def export_session_skill(
 
     path.write_text("\n".join(sections).strip() + "\n", encoding="utf-8")
     return path
+
+
+def extract_learning_sections(text: str) -> dict[str, list[str]]:
+    sections = {"memory": [], "rules": [], "skill_candidates": []}
+    current: str | None = None
+    aliases = {
+        "memory": "memory",
+        "rules": "rules",
+        "skill_candidates": "skill_candidates",
+        "skill candidates": "skill_candidates",
+        "skill-candidates": "skill_candidates",
+    }
+    for raw in text.splitlines():
+        line = raw.strip()
+        key = aliases.get(line.rstrip(":").lower())
+        if key:
+            current = key
+            continue
+        if current and line:
+            item = line[2:].strip() if line.startswith("- ") else line
+            if item and item.lower() not in {"tidak ada", "none", "n/a", "-"}:
+                sections[current].append(item)
+    return sections
+
+
+def export_consolidation_skill(
+    *,
+    topic: str,
+    lesson_title: str,
+    consolidation: str,
+    skills_root: Path,
+) -> Path | None:
+    sections = extract_learning_sections(consolidation)
+    candidates = sections["skill_candidates"]
+    if not candidates:
+        return None
+
+    slug = slugify(f"{topic}-{lesson_title}")[:54]
+    target = skills_root / f"jeny-auto-{slug}"
+    target.mkdir(parents=True, exist_ok=True)
+    path = target / "SKILL.md"
+
+    content = [
+        "---",
+        f"name: jeny-auto-{slug}",
+        f"description: Skill candidate tervalidasi dari AI-Learn untuk {topic}: {lesson_title}",
+        "version: 0.1.0",
+        "author: AI-Learn Teacher Loop",
+        "license: MIT",
+        "platforms: [linux]",
+        "metadata:",
+        "  source: ai-learn-phase3",
+        "---",
+        "",
+        f"# {lesson_title}",
+        "",
+        "> Auto-generated dari consolidation yang lulus Teacher/Verifier. Review berkala tetap disarankan.",
+        "",
+    ]
+    if sections["rules"]:
+        content.extend(["## Rules", ""])
+        content.extend(f"- {x}" for x in sections["rules"])
+        content.append("")
+    content.extend(["## Skill Candidates", ""])
+    content.extend(f"- {x}" for x in candidates)
+    content.append("")
+    if sections["memory"]:
+        content.extend(["## Memory", ""])
+        content.extend(f"- {x}" for x in sections["memory"])
+        content.append("")
+    content.extend(["## Raw Consolidation", "", consolidation.strip(), ""])
+
+    path.write_text("\n".join(content), encoding="utf-8")
+    return path
+
+
+def append_rules_update(rules_path: Path, *, topic: str, lesson_title: str, consolidation: str) -> bool:
+    sections = extract_learning_sections(consolidation)
+    rules = sections["rules"]
+    if not rules:
+        return False
+    rules_path.parent.mkdir(parents=True, exist_ok=True)
+    existing = rules_path.read_text(encoding="utf-8") if rules_path.exists() else ""
+    block_lines = [
+        "",
+        "<!-- AI-LEARN-RULES:START -->",
+        f"## AI-Learn rules — {topic}: {lesson_title}",
+        "",
+    ]
+    for rule in rules:
+        if rule not in existing:
+            block_lines.append(f"- {rule}")
+    block_lines.append("<!-- AI-LEARN-RULES:END -->")
+    if len(block_lines) <= 5:
+        return False
+    with rules_path.open("a", encoding="utf-8") as fh:
+        fh.write("\n".join(block_lines) + "\n")
+    return True

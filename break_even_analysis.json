@@ -1,0 +1,29 @@
+{
+  "scenario": "Objective Switch Mid-Campaign — Break-Even Analysis",
+  "current_state": {
+    "campaign": "Leads — konsultan keuangan",
+    "days_running": 9,
+    "total_spent": 270,
+    "conversions": 12,
+    "cpl_learning": 22.5,
+    "cpl_mature_estimate": 16.88,
+    "cr_pct": 6.7
+  },
+  "switch_cost_analysis": {
+    "learning_phase_new_cost": 210,
+    "sunk_cost_current": 270,
+    "total_if_switch": 480,
+    "monthly_spend_at_30_per_day": 900,
+    "monthly_leads_at_current_cpl_16_88": 53.3
+  },
+  "break_even_calculation": {
+    "required_monthly_leads_to_recover_210": 65.7,
+    "required_cpl": 13.69,
+    "required_cpl_drop_from_mature": "18.9% (dari $16.88 ke $13.69)",
+    "teacher_formula_drop_27pct": "27% ($16.88 ke $12.35)",
+    "traffic_cpl_estimate": "25+ (48% lebih tinggi dari $16.88)",
+    "verdict": "Break-even impossible dengan Traffic — Traffic CPL $25+ > target $13.69. Switch = rugi bersih."
+  },
+  "payback_period_days": null,
+  "decision": "KEEP — tidak switch"
+}
